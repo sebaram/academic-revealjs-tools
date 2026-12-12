@@ -15,6 +15,7 @@ JavaScript files in `js/` are served from GitHub Pages or jsDelivr.
 | `js/reveal-agenda.js` | Build a clickable agenda/table of contents from slides marked with `data-toc`. |
 | `js/reveal-qr.js` | Show a QR code for the current slide URL. |
 | `js/reveal-ux.js` | Add overview guidance, wheel navigation, and a QR visibility keyboard toggle. |
+| `js/reveal-glass.js` | Stream current slide metadata & `<aside class="notes">` speaker notes over WebSocket to smartglasses (`smartglasses-ai`) and accept smartwatch `slide_control` commands. |
 | `css/juyoung-theme.css` | Default slide style (colours, type, tiles, cards, chips, part dividers) for 1920x1080 decks on the Reveal white theme. |
 
 ## CDN Usage
@@ -461,18 +462,35 @@ or use the public CDN URL when the deck lives in another private repository:
 
 ## Development
 
-Run the BibTeX unit tests:
+Run the glass bridge tests (uses Node's built-in test runner):
 
-```powershell
-node --test js\reveal-bibtex.test.mjs
+```bash
+node --test test/reveal-glass.test.mjs
 ```
 
-The test file uses Node's built-in test runner and a small DOM stub, so no
-package install is required.
+No package install is required.
+
+### `js/reveal-glass.js` Usage
+
+Add `?glass=ws://127.0.0.1:8000` (or `?glass=1` for same-host WebSocket, `?glass=0` to disable) to any deck loading `js/reveal-glass.js`, or configure it in markup/JS:
+
+```html
+<script src="https://sebaram.github.io/academic-revealjs-tools/js/reveal-glass.js"
+        data-glass-ws="ws://127.0.0.1:8000"></script>
+```
+
+Or configure inside `Reveal.initialize` / manually:
+
+```js
+Reveal.initialize({ glass: { wsUrl: 'ws://127.0.0.1:8000' } });
+// or: window.RevealGlass.connect('ws://127.0.0.1:8000');
+```
+
+Note: browsers block insecure `ws://` connections to non-localhost origins from `https://` pages — use `wss://` or launch via the local bridge (`?glass=ws://127.0.0.1:8000`). Only activate `?glass=...` against trusted receivers because speaker notes are streamed and `slide_control` messages are accepted over that WebSocket.
 
 ## Publishing Checklist
 
-1. Commit only public files: `.gitignore`, `.nojekyll`, `LICENSE`, `index.html`, `README.md`, `js/`, and `css/`.
+1. Commit only public files: `.gitignore`, `.nojekyll`, `LICENSE`, `index.html`, `README.md`, `js/`, `css/`, and `test/`.
 2. Push to GitHub.
 3. In GitHub, open repository settings and enable Pages from the `main` branch.
 4. Create a version tag for stable CDN URLs:
