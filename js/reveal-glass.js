@@ -124,11 +124,24 @@
       .replace(/<[^>]+>/g, '');
     const decoded = withBreaks
       .replace(/&nbsp;/gi, ' ')
-      .replace(/&amp;/gi, '&')
+      .replace(/&mdash;/gi, '—')
+      .replace(/&ndash;/gi, '–')
+      .replace(/&hellip;/gi, '…')
+      .replace(/&ldquo;/gi, '“')
+      .replace(/&rdquo;/gi, '”')
+      .replace(/&#(\d+);/g, function (_m, n) {
+        const cp = Number(n);
+        return Number.isFinite(cp) && cp > 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : _m;
+      })
+      .replace(/&#x([0-9a-fA-F]+);/g, function (_m, h) {
+        const cp = parseInt(h, 16);
+        return Number.isFinite(cp) && cp > 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : _m;
+      })
       .replace(/&lt;/gi, '<')
       .replace(/&gt;/gi, '>')
       .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'");
+      .replace(/&#39;/gi, "'")
+      .replace(/&amp;/gi, '&');
     return cleanText(decoded);
   }
 
@@ -143,6 +156,7 @@
 
   function belongsToSlide(node, slideEl) {
     if (!node || !slideEl || typeof node.closest !== 'function') return true;
+    if (node.closest('aside.notes')) return false;
     const owner = node.closest('section');
     return !owner || owner === slideEl;
   }
@@ -174,7 +188,7 @@
     if (slideEl) {
       if (typeof slideEl.getAttribute === 'function') {
         const attrNotes = slideEl.getAttribute('data-notes');
-        if (attrNotes && attrNotes.trim()) return decodeHtmlAndStripTags(attrNotes);
+        if (attrNotes && attrNotes.trim()) return cleanText(attrNotes);
       }
       if (typeof slideEl.querySelectorAll === 'function') {
         const asides = slideEl.querySelectorAll('aside.notes');
@@ -182,7 +196,10 @@
           const parts = [];
           for (let i = 0; i < asides.length; i += 1) {
             const node = asides[i];
-            if (!belongsToSlide(node, slideEl)) continue;
+            if (typeof node.closest === 'function') {
+              const owner = node.closest('section');
+              if (owner && owner !== slideEl) continue;
+            }
             const txt = readNodeTextPreserveBreaks(node);
             if (txt) parts.push(txt);
           }
@@ -626,6 +643,7 @@
         if (revealApi && !existing._boundListeners.length) {
           existing._revealApi = revealApi;
           existing._bindRevealEvents(revealApi);
+          existing.sendCurrentState();
         }
         return;
       }

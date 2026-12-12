@@ -214,13 +214,13 @@ test('extractSlideState parses data-notes, multi-paragraph HTML notes, next_titl
     makeSlideStub({
       headingTag: 'h1',
       title: 'Keynote Title',
-      asideHtml: ['<p>First line &amp; hook.</p><p>Second beat.</p>'],
+      asideHtml: ['<p>First line &amp;lt;hook&amp;gt; &mdash; ok.</p><p>Second beat.</p>'],
       fragments: 2,
     }),
     makeSlideStub({
       headingTag: 'h2',
       title: 'Vertical Detail',
-      dataNotes: 'Inline data-notes text.',
+      dataNotes: 'Check condition x < y and y > z.',
     }),
   ];
   const reveal = makeFakeReveal(slides, { grid: [{ h: 0, v: 0 }, { h: 0, v: 1 }] });
@@ -230,7 +230,7 @@ test('extractSlideState parses data-notes, multi-paragraph HTML notes, next_titl
   assert.equal(st0.slide_num, 1);
   assert.equal(st0.fragment_index, 0);
   assert.equal(st0.fragment_count, 2);
-  assert.equal(st0.notes, 'First line & hook.\nSecond beat.');
+  assert.equal(st0.notes, 'First line &lt;hook&gt; — ok.\nSecond beat.');
   assert.equal(st0.next_title, 'Vertical Detail');
 
   reveal.nextFragment();
@@ -240,7 +240,7 @@ test('extractSlideState parses data-notes, multi-paragraph HTML notes, next_titl
   const st1 = extractSlideState(reveal);
   assert.equal(st1.indexh, 0);
   assert.equal(st1.indexv, 1);
-  assert.equal(st1.notes, 'Inline data-notes text.');
+  assert.equal(st1.notes, 'Check condition x < y and y > z.');
 });
 
 test('RevealGlass sends single slide_state per slide_control, handles ping/pong, and cleans up on destroy', () => {
