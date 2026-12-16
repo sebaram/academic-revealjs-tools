@@ -18,6 +18,7 @@
   const initialAt = (function (m) { return { h: +m[1], v: +(m[2] || 0) }; })(/^#\/(\d+)(?:\/(\d+))?/.exec(initialHash) || [null, 0, 0]);
 
   function RevealUX(options) {
+    const { qrToggleKey = 'q', qrSizeKey = 'x' } = options || {};
     this.opts = Object.assign({
       overviewGuide: true,
       wheelNavigate: true,        // mouse-wheel moves to prev/next slide (normal + overview)
@@ -30,7 +31,8 @@
       scrollViewBorder: false,    // scroll view: frame each slide as a card so stacked slides read apart
       scrollViewSlideNumber: false, // scroll view: show "n / total" in each slide's corner (Reveal hides its own there)
       instantHash: true,          // write #/h/v/f on every move (Reveal throttles its own write to 1/s)
-      qrToggleKey: 'q',
+      qrToggleKey,
+      qrSizeKey,
       fullscreenToggle: true,     // F leaves fullscreen too (Reveal's own F only enters it)
       printKey: 'e',              // opens the deck in Reveal's ?print-pdf mode in a new tab (P is Reveal's "previous")
       qrContainerId: 'qrcode',
@@ -47,7 +49,8 @@
         ['G + 12', 'Go to slide number'],
         ['F', 'Fullscreen on / off'],
         ['S', 'Speaker notes'],
-        ['Q', 'Toggle the QR slide link'],
+        ...(qrToggleKey ? [[qrToggleKey.toUpperCase(), 'Show / hide QR code']] : []),
+        ...(qrSizeKey ? [[qrSizeKey.toUpperCase(), 'Enlarge / shrink QR code']] : []),
         ['E', 'Print / save as PDF (new tab)'],
       ],
     }, options || {});
@@ -73,7 +76,7 @@
     this._adaptToScrollView();
     this._keepScrollViewDeepLink();
     if (this.opts.scrollViewBorder || this.opts.scrollViewSlideNumber) this._decorateScrollView();
-    if (this.opts.qrToggleKey) this._bindQrToggle();
+    if (this.opts.qrToggleKey || this.opts.qrSizeKey) this._bindQrToggle();
     if (this.opts.printKey) this._bindPrintKey();
     if (this.opts.fullscreenToggle) this._bindFullscreenToggle();
     if (this.opts.clickableSlideNumber) this._bindClickableSlideNumber();
@@ -254,9 +257,14 @@
     const self = this;
     document.addEventListener('keydown', function (ev) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!ev.key || ev.key.toLowerCase() !== self.opts.qrToggleKey) return;
+      if (!ev.key || ev.repeat || ev.target?.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName)) return;
+      const key = ev.key.toLowerCase();
+      const { qrToggleKey, qrSizeKey } = self.opts;
+      const visibility = qrToggleKey && key === qrToggleKey.toLowerCase();
+      if (!visibility && !(qrSizeKey && key === qrSizeKey.toLowerCase())) return;
       const el = document.getElementById(self.opts.qrContainerId);
-      if (el) el.classList.toggle('rux-hidden');
+      if (el) el.classList.toggle(visibility ? 'rux-hidden' : 'qr-large');
     });
   };
 

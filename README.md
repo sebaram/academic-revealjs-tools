@@ -272,12 +272,22 @@ Initialize:
 <script>
   Reveal.addEventListener("ready", function () {
     window.qr = new RevealQR({
-      hideSlides: [0],
+      largeSlides: [0, -1], // title and closing slides
       showPrintButton: false
     });
   });
 </script>
 ```
+
+The QR code normally measures 100px across. With RevealUX enabled, press
+**X** to switch between normal and large (up to 320px with a white margin).
+Press **X** again to switch back. Each slide starts at its configured size.
+
+`largeSlides` accepts zero-based positions in presentation order, including
+vertical slides. Negative positions count from the end. Omit it to use the
+normal size throughout, or mark individual slides directly with
+`<section data-qr-large>`. Both options work with `staticQR: true`.
+Slides hidden with `hideSlides` stay hidden.
 
 `reveal-qr.js` loads `qrcodejs` from cdnjs if `window.QRCode` is not already
 present. The QR is hidden on phones (viewport under 700px wide or 500px tall):
@@ -292,6 +302,7 @@ Initialize:
   Reveal.addEventListener("ready", function () {
     window.ux = new window.RevealUX.RevealUX({
       qrToggleKey: "q",
+      qrSizeKey: "x",
       clickableSlideNumber: true,
       pageInfo: {
         position: "top",
@@ -315,7 +326,8 @@ This adds:
 - instant address updates: the URL hash (`#/h/v/f`) follows every move at once,
   where Reveal throttles its own write to one a second (`instantHash`, default
   on; needs `hash: true`)
-- `q` key toggle for the QR code container
+- `q` shows or hides the QR code and `x` toggles its size. Set either key option
+  to `false` to disable it and remove its hint from the default overview.
 - `f` key toggles fullscreen: pressing it again leaves fullscreen, where
   Reveal's own `f` only enters it (`fullscreenToggle`, default on)
 - `e` key opens the deck in Reveal's `?print-pdf` view in a new tab, ready to
@@ -414,7 +426,7 @@ The generated classes are `.reveal-ux-page-info`, `.is-top`, `.is-bottom`,
 `.rux-page-info-left`, `.rux-page-info-center`, and `.rux-page-info-right`.
 
 `RevealUX` also injects default styles for the overview guide (a shortcut card
-shown while ESC overview is open; hidden on phones) and for the `q` QR toggle.
+shown while ESC overview is open; hidden on phones) and for the QR visibility toggle.
 They are inserted first in `<head>`, so your deck CSS overrides them. Example:
 
 ```css

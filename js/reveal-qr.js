@@ -3,6 +3,7 @@ class RevealQR {
         this.qrContainer = document.getElementById('qrcode');
         this.donotshow_slides = this.parseDonotShowSlides(options.hideSlides || []);
         this.baseUrl = this.determineBaseUrl(options.baseUrl);
+        this.largeSlides = options.largeSlides || [];
         this.staticQR = options.staticQR || false;
         this.showPrintButton = options.showPrintButton ?? true;
         this.hideQR = options.hideQR ?? false;
@@ -15,7 +16,19 @@ class RevealQR {
         if (!document.getElementById('reveal-qr-style')) {
             const style = document.createElement('style');
             style.id = 'reveal-qr-style';
-            style.textContent = '@media (max-width: 700px), (max-height: 500px) { .reveal-qr { display: none !important; } }';
+            style.textContent = `
+                .reveal-qr img, .reveal-qr canvas {
+                    width: 100px;
+                    height: auto;
+                    image-rendering: pixelated;
+                }
+                .reveal-qr.qr-large img, .reveal-qr.qr-large canvas {
+                    width: min(320px, 40vmin);
+                    box-sizing: content-box;
+                    border: min(40px, 5vmin) solid white;
+                }
+                @media (max-width: 700px), (max-height: 500px) { .reveal-qr { display: none !important; } }
+            `;
             document.head.appendChild(style);
         }
         
@@ -90,7 +103,12 @@ class RevealQR {
         const indices = Reveal.getIndices();
         const currentSlide = indices.h;
         const verticalSlide = indices.v;
-        const totalSlides = Reveal.getTotalSlides();
+        const slide = Reveal.getCurrentSlide();
+        // Reset any temporary keyboard override to the incoming slide's default.
+        const slides = this.largeSlides.length ? Reveal.getSlides() : [];
+        const large = slide?.hasAttribute('data-qr-large') ||
+            this.largeSlides.some(index => slides.at(index) === slide);
+        this.qrContainer.classList.toggle('qr-large', large);
         
         // hide QR code if current slide is in donotshow_slides
         if(this.donotshow_slides.includes(currentSlide)) {
@@ -99,6 +117,7 @@ class RevealQR {
         }
 
         this.qrContainer.style.display = 'block';
+        if (this.staticQR && this.qrContainer.querySelector('img, canvas')) return;
         // Include vertical index if it exists (not 0 or undefined)
         const slidePath = verticalSlide > 0 ? `/${currentSlide}/${verticalSlide}` : `/${currentSlide}`;
         const slideUrl = this.staticQR ? this.baseUrl : `${this.baseUrl}#${slidePath}`;
@@ -106,21 +125,19 @@ class RevealQR {
         // Clear previous QR code
         this.qrContainer.innerHTML = '<div style="font-weight: bold; font-size: 1.2rem;">[Slide Link]</div>';
         
-        // Generate new QR code
+        // Render at full resolution so the keyboard toggle only needs to resize it.
         new QRCode(this.qrContainer, {
             text: slideUrl,
-            width: 100,
-            height: 100,
+            width: 320,
+            height: 320,
             correctLevel: QRCode.CorrectLevel.L
         });
     }
 
     init() {
-        // Add event listeners only if not using static QR
-        if (!this.staticQR) {
-            Reveal.addEventListener('slidechanged', this.updateQRCode);
-            Reveal.addEventListener('ready', this.updateQRCode);
-        }
+        // Even a static link can have different sizes and visibility per slide.
+        Reveal.addEventListener('slidechanged', this.updateQRCode);
+        Reveal.addEventListener('ready', this.updateQRCode);
 
         // Handle print mode
         if (window.location.search.includes('print-pdf')) {

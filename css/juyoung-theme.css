@@ -115,5 +115,5 @@ table.cmp td.narrow { color: var(--good); font-weight: 700; }
 /* References */
 .references p { font-size: 22px; margin: 0 0 14px; line-height: 1.35; }
 @media (min-width: 436px) { .reveal-ux-page-info { right: 150px !important; } }
-#qrcode { position: fixed; top: 22px; right: 26px; z-index: 40; text-align: center; font-size: 12px; color: var(--muted); }
+#qrcode { position: fixed; top: max(36px, 5vh); right: max(40px, 4vw); z-index: 40; text-align: center; font-size: 12px; color: var(--muted); }
 #qrcode img, #qrcode canvas { margin: 4px auto 0; }
