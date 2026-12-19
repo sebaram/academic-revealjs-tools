@@ -18,7 +18,6 @@
   const initialAt = (function (m) { return { h: +m[1], v: +(m[2] || 0) }; })(/^#\/(\d+)(?:\/(\d+))?/.exec(initialHash) || [null, 0, 0]);
 
   function RevealUX(options) {
-    const { qrToggleKey = 'q', qrSizeKey = 'x' } = options || {};
     this.opts = Object.assign({
       overviewGuide: true,
       wheelNavigate: true,        // mouse-wheel moves to prev/next slide (normal + overview)
@@ -31,9 +30,10 @@
       scrollViewBorder: false,    // scroll view: frame each slide as a card so stacked slides read apart
       scrollViewSlideNumber: false, // scroll view: show "n / total" in each slide's corner (Reveal hides its own there)
       instantHash: true,          // write #/h/v/f on every move (Reveal throttles its own write to 1/s)
-      qrToggleKey,
-      qrSizeKey,
-      fullscreenToggle: true,     // F leaves fullscreen too (Reveal's own F only enters it)
+      qrToggleKey: 'q',
+      qrSizeKey: 'c',
+      fullscreenToggle: true,     // false keeps Reveal's built-in F behavior
+      fullscreenKey: 'f',
       printKey: 'e',              // opens the deck in Reveal's ?print-pdf mode in a new tab (P is Reveal's "previous")
       qrContainerId: 'qrcode',
       clickableSlideNumber: false,
@@ -41,19 +41,26 @@
       slideNumberPrompt: 'Go to slide:',
       pageInfo: null,
       guideTitle: 'Overview — how to navigate',
-      guideItems: [
+    }, options || {});
+    const { qrToggleKey, qrSizeKey, fullscreenToggle, fullscreenKey, printKey } = this.opts;
+    if (fullscreenToggle && fullscreenKey && !/^[a-z0-9]$/i.test(fullscreenKey)) {
+      throw new TypeError('fullscreenKey must be a single letter or digit');
+    }
+    if (!this.opts.guideItems) {
+      const shortcut = (key, label) => key ? [[key.toUpperCase(), label]] : [];
+      this.opts.guideItems = [
         ['Esc', 'Open / close this overview'],
         ['← → ↑ ↓', 'Move between slides'],
         ['Scroll', 'Browse slides (spin fast to fly)'],
         ['Click', 'Jump to a slide (or an agenda item)'],
         ['G + 12', 'Go to slide number'],
-        ['F', 'Fullscreen on / off'],
+        ...shortcut(fullscreenToggle && fullscreenKey, 'Fullscreen on / off'),
         ['S', 'Speaker notes'],
-        ...(qrToggleKey ? [[qrToggleKey.toUpperCase(), 'Show / hide QR code']] : []),
-        ...(qrSizeKey ? [[qrSizeKey.toUpperCase(), 'Enlarge / shrink QR code']] : []),
-        ['E', 'Print / save as PDF (new tab)'],
-      ],
-    }, options || {});
+        ...shortcut(qrToggleKey, 'Show / hide QR code'),
+        ...shortcut(qrSizeKey, 'Enlarge / shrink QR code'),
+        ...shortcut(printKey, 'Print / save as PDF (new tab)'),
+      ];
+    }
     this._lastWheel = 0;
     this._wheelAcc = 0;
   }
@@ -271,7 +278,11 @@
   // A Reveal key binding replaces its default F handler, which only ever enters fullscreen.
   RevealUX.prototype._bindFullscreenToggle = function () {
     const R = window.Reveal;
-    R.addKeyBinding({ keyCode: 70, key: 'F', description: 'Toggle fullscreen' }, function () {
+    const key = this.opts.fullscreenKey && this.opts.fullscreenKey.toUpperCase();
+    // Retire Reveal's built-in F when the deck remaps or disables the toggle.
+    if (key !== 'F') R.addKeyBinding(70, function () {});
+    if (!key) return;
+    R.addKeyBinding({ keyCode: key.charCodeAt(0), key, description: 'Toggle fullscreen' }, function () {
       const d = document;
       if (d.fullscreenElement || d.webkitFullscreenElement) {
         (d.exitFullscreen || d.webkitExitFullscreen).call(d);
@@ -284,10 +295,10 @@
 
   RevealUX.prototype._bindPrintKey = function () {
     const self = this;
-    if (/[?&]print-pdf/.test(window.location.search)) return; // already the print view
+    if (new URLSearchParams(window.location.search).has('print-pdf')) return;
     document.addEventListener('keydown', function (ev) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (!ev.key || ev.key.toLowerCase() !== self.opts.printKey) return;
+      if (!ev.key || ev.key.toLowerCase() !== self.opts.printKey.toLowerCase()) return;
       window.open(window.location.pathname + '?print-pdf', '_blank');
     });
   };

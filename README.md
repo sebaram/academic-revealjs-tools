@@ -33,11 +33,11 @@ After enabling GitHub Pages for this repository, use the Pages URL directly:
 For stable public decks, prefer jsDelivr with a git tag:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/css/juyoung-theme.css">
-<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/js/reveal-bibtex.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/js/reveal-agenda.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/js/reveal-qr.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/js/reveal-ux.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/css/juyoung-theme.css">
+<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/js/reveal-bibtex.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/js/reveal-agenda.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/js/reveal-qr.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/js/reveal-ux.js"></script>
 ```
 
 Use `@main` only while developing because it can change under existing decks.
@@ -280,8 +280,8 @@ Initialize:
 ```
 
 The QR code normally measures 100px across. With RevealUX enabled, press
-**X** to switch between normal and large (up to 320px with a white margin).
-Press **X** again to switch back. Each slide starts at its configured size.
+**C** to switch between normal and large (up to 320px with a white margin).
+Press **C** again to switch back. Each slide starts at its configured size.
 
 `largeSlides` accepts zero-based positions in presentation order, including
 vertical slides. Negative positions count from the end. Omit it to use the
@@ -302,7 +302,9 @@ Initialize:
   Reveal.addEventListener("ready", function () {
     window.ux = new window.RevealUX.RevealUX({
       qrToggleKey: "q",
-      qrSizeKey: "x",
+      qrSizeKey: "c",
+      fullscreenKey: "f",
+      printKey: "e",
       clickableSlideNumber: true,
       pageInfo: {
         position: "top",
@@ -315,6 +317,18 @@ Initialize:
 </script>
 ```
 
+The four key options above show the defaults. Change them in the same
+`RevealUX` constructor to remap shortcuts for a deck. For example, set
+`qrSizeKey: "w"` to resize the QR code with **W**. Press **Esc** to see the
+new key in the overview. Set a key to `false` or `null` to disable its action
+and hide its row. If you provide your own `guideItems`, those rows replace
+the generated guide.
+
+Choose distinct keys that your browser extensions and other plugins leave
+free. Use a single letter or digit for `fullscreenKey`. Remapping or disabling
+it also turns off Reveal's built-in **F** shortcut. To keep Reveal's original
+fullscreen behavior instead, set `fullscreenToggle: false`.
+
 This adds:
 
 - a keyboard shortcut card while the Reveal overview (Esc) is open
@@ -326,13 +340,10 @@ This adds:
 - instant address updates: the URL hash (`#/h/v/f`) follows every move at once,
   where Reveal throttles its own write to one a second (`instantHash`, default
   on; needs `hash: true`)
-- `q` shows or hides the QR code and `x` toggles its size. Set either key option
-  to `false` to disable it and remove its hint from the default overview.
-- `f` key toggles fullscreen: pressing it again leaves fullscreen, where
-  Reveal's own `f` only enters it (`fullscreenToggle`, default on)
-- `e` key opens the deck in Reveal's `?print-pdf` view in a new tab, ready to
-  print or save as PDF (`printKey`, default `'e'`; `null` to turn off). Not `p`:
-  Reveal uses it for the previous slide
+- `q` shows or hides the QR code and `c` toggles its size
+- `f` enters or leaves fullscreen
+- `e` opens the deck in Reveal's `?print-pdf` view in a new tab, ready to
+  print or save as PDF
 - click-to-jump behavior for Reveal's built-in slide number
 - optional top or bottom page information bar (smaller text and margins on phones)
 
@@ -469,15 +480,15 @@ Inside `slide/index.html`, either use local scripts while developing:
 or use the public CDN URL when the deck lives in another private repository:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.8/js/reveal-bibtex.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/sebaram/academic-revealjs-tools@v0.1.9/js/reveal-bibtex.js"></script>
 ```
 
 ## Development
 
-Run the glass bridge tests (uses Node's built-in test runner):
+Run the shortcut and glass bridge tests with Node's built-in test runner.
 
 ```bash
-node --test test/reveal-glass.test.mjs
+node --test
 ```
 
 No package install is required.
